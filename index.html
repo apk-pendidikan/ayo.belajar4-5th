@@ -255,11 +255,20 @@ const some=(a,n,must)=>mix([must,...mix(a.filter(x=>x!==must)).slice(0,n-1)]);
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let child='', data={stars:0,best:{}}, timer, ac;
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(){
+  if(!voices.length)loadVoices();
+  const id=voices.filter(v=>/^(id|in)([-_]|$)/i.test(v.lang));
+  const male=/andika|rizki|ardi|male|pria|laki/i, female=/female|gadis|damayanti|wanita|perempuan/i;
+  return id.find(v=>male.test(v.name)&&!female.test(v.name))||id.find(v=>!female.test(v.name))||id[0]||null;
+}
 function speak(t){
   if(!('speechSynthesis' in window))return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.rate=.85;u.pitch=1.2;
-  const v=speechSynthesis.getVoices().find(v=>/^(id|in)([-_]|$)/i.test(v.lang));if(v)u.voice=v;
+  const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';u.rate=.85;u.pitch=.7;
+  const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}
   speechSynthesis.speak(u);
 }
 function tone(n){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();n.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=f;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.25)})}catch(e){}}
